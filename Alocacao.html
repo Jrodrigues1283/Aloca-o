@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alocação às Cegas</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0c10;--surf:#111318;--surf2:#181b22;
+  --bdr:#252830;--bdr2:#2e3340;--txt:#e8eaf0;--mut:#6b7280;
+  --acc:#c8f135;--acc2:#f1c335;--red:#f14c35;--blu:#35a8f1;--grn:#35f187;
+  --mo:'DM Mono',monospace;--di:'Syne',sans-serif;
+}
+body{background:var(--bg);color:var(--txt);font-family:var(--di);min-height:100vh}
+.scr{display:none;min-height:100vh;padding:22px 18px}
+.scr.on{display:flex;flex-direction:column}
+.w{max-width:580px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:16px;padding-top:28px}
+h1{font-size:clamp(26px,6vw,48px);font-weight:800;line-height:1.05;letter-spacing:-1px}
+h2{font-size:clamp(16px,4vw,24px);font-weight:700;letter-spacing:-0.5px}
+.lbl{font-family:var(--mo);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--mut)}
+.btn{cursor:pointer;font-family:var(--di);font-weight:700;font-size:14px;padding:13px 22px;border-radius:6px;border:none;transition:all .15s;width:100%}
+.btn-a{background:var(--acc);color:#0a0c10}.btn-a:hover{background:#d9ff45}
+.btn-g{background:transparent;color:var(--txt);border:1px solid var(--bdr2)}.btn-g:hover{border-color:var(--acc);color:var(--acc)}
+.btn:active{transform:scale(0.97)}
+.card{background:var(--surf);border:1px solid var(--bdr);border-radius:10px;padding:18px}
+input[type=text]{background:var(--surf2);border:1px solid var(--bdr2);color:var(--txt);font-family:var(--di);font-size:15px;font-weight:600;padding:12px 14px;border-radius:6px;width:100%;outline:none;transition:border-color .15s}
+input:focus{border-color:var(--acc)}
+.pt{height:3px;background:var(--bdr);border-radius:99px;overflow:hidden}
+.pf{height:100%;background:var(--acc);transition:width .4s;border-radius:99px}
+.rb{display:flex;justify-content:space-between;align-items:center}
+.dv{height:1px;background:var(--bdr);margin:10px 0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:440px){.g4{grid-template-columns:1fr 1fr}}
+.sb{background:var(--surf2);border-radius:6px;padding:11px}
+.pos{color:var(--grn)}.neg{color:var(--red)}
+.fl{animation:fu .35s ease}
+@keyframes fu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:460px){.cg{grid-template-columns:1fr}}
+.cc{background:var(--surf);border:1.5px solid var(--bdr);border-radius:10px;padding:15px;transition:all .15s}
+.cc.sA{border-color:var(--acc2);background:#f1c33508}
+.cc.sB{border-color:var(--blu);background:#35a8f108}
+.metric-row{display:flex;justify-content:space-between;padding:2px 0;font-size:11px;font-family:var(--mo)}
+.metric-key{color:var(--mut)}
+.metric-val{color:var(--txt)}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="s-intro" class="scr on">
+<div class="w" style="padding-top:52px">
+  <div>
+    <h1>Alocação<br><span style="color:var(--acc)">às Cegas</span></h1>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <div class="lbl">Como funciona</div>
+    <p style="font-size:13px;color:var(--mut);line-height:1.6">Você começa com <strong style="color:var(--txt)">R$ 100.000</strong> e em cada rodada escolhe entre duas ações. Algumas rodadas você terá informação sobre litígios — outras não. Ao final, veja seu portfólio e compare com os colegas.</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:9px">
+    <div class="lbl">Seu nome</div>
+    <input type="text" id="inp-name" placeholder="Nome do jogador" maxlength="24">
+    <button class="btn btn-a" onclick="startGame()" style="margin-top:4px">Começar a jogar →</button>
+  </div>
+  <div id="intro-msg" style="font-family:var(--mo);font-size:12px;color:var(--red);min-height:14px"></div>
+</div>
+</div>
+
+<!-- CHOICE -->
+<div id="s-choice" class="scr">
+<div class="w" style="padding-top:18px">
+  <div class="rb">
+    <div>
+      <div class="lbl" id="rnd-lbl">Rodada 1 / 8</div>
+      <h2 style="margin-top:3px">Onde alocar?</h2>
+    </div>
+    <div class="sb" style="text-align:right">
+      <div class="lbl">Portfólio</div>
+      <div id="port-val" style="font-family:var(--mo);font-size:16px;font-weight:500">R$ 100.000</div>
+    </div>
+  </div>
+  <div class="pt"><div class="pf" id="rnd-prog" style="width:12.5%"></div></div>
+  <div id="info-banner" style="display:none" class="card"></div>
+  <div class="cg">
+    <div class="cc" id="cc-a">
+      <div style="margin-bottom:9px">
+        <div style="font-family:var(--mo);font-size:10px;color:var(--mut);letter-spacing:1px">ALFA3</div>
+        <div style="font-size:14px;font-weight:700">Alfa S.A.</div>
+      </div>
+      <div class="dv" style="margin:5px 0"></div>
+      <div id="a-metrics"></div>
+      <div id="a-extra" style="margin-top:9px;font-size:11px;line-height:1.5;color:var(--mut)"></div>
+      <button onclick="choose('alfa')" style="cursor:pointer;margin-top:11px;border:1px solid var(--acc2);color:var(--acc2);background:transparent;font-family:var(--di);font-weight:700;font-size:12px;padding:9px;border-radius:6px;width:100%;transition:background .15s" onmouseover="this.style.background='#f1c33518'" onmouseout="this.style.background='transparent'">Alocar em Alfa →</button>
+    </div>
+    <div class="cc" id="cc-b">
+      <div style="margin-bottom:9px">
+        <div style="font-family:var(--mo);font-size:10px;color:var(--mut);letter-spacing:1px">BETA3</div>
+        <div style="font-size:14px;font-weight:700">Beta S.A.</div>
+      </div>
+      <div class="dv" style="margin:5px 0"></div>
+      <div id="b-metrics"></div>
+      <div id="b-extra" style="margin-top:9px;font-size:11px;line-height:1.5;color:var(--mut)"></div>
+      <button onclick="choose('beta')" style="cursor:pointer;margin-top:11px;border:1px solid var(--blu);color:var(--blu);background:transparent;font-family:var(--di);font-weight:700;font-size:12px;padding:9px;border-radius:6px;width:100%;transition:background .15s" onmouseover="this.style.background='#35a8f118'" onmouseout="this.style.background='transparent'">Alocar em Beta →</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- RESULT -->
+<div id="s-result" class="scr">
+<div class="w fl" style="padding-top:18px">
+  <div>
+    <div class="lbl" id="res-lbl">Rodada 1 / 8 — Resultado</div>
+    <h2 id="res-title" style="margin-top:5px"></h2>
+  </div>
+  <div id="res-narr" class="card" style="font-size:13px;line-height:1.7;color:var(--mut)"></div>
+  <div class="g2">
+    <div class="sb" style="display:flex;flex-direction:column;gap:4px">
+      <div class="lbl">Sua escolha</div>
+      <div id="res-choice" style="font-size:14px;font-weight:700"></div>
+    </div>
+    <div class="sb" style="display:flex;flex-direction:column;gap:4px">
+      <div class="lbl">Retorno</div>
+      <div id="res-ret" style="font-family:var(--mo);font-size:14px;font-weight:500"></div>
+    </div>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:9px">
+    <div class="lbl">Cálculo</div>
+    <table style="width:100%;font-size:12px;font-family:var(--mo);border-collapse:collapse" id="res-calc"></table>
+    <div class="dv" style="margin:3px 0"></div>
+    <div class="rb">
+      <span style="font-weight:700;font-size:13px">Portfólio</span>
+      <span id="res-port" style="font-family:var(--mo);font-size:15px;font-weight:500;color:var(--acc)"></span>
+    </div>
+  </div>
+  <div class="card" style="background:var(--surf2);display:flex;flex-direction:column;gap:7px">
+    <div class="lbl">Observações</div>
+    <div id="res-obs" style="font-size:12px;line-height:1.6;color:var(--mut)"></div>
+  </div>
+  <button class="btn btn-a" id="btn-next" onclick="nextRound()">Próxima rodada →</button>
+</div>
+</div>
+
+<!-- FINAL -->
+<div id="s-final" class="scr">
+<div class="w fl" style="padding-top:18px">
+  <div>
+    <div class="lbl">Partida encerrada</div>
+    <h1 style="margin-top:8px">Resultado<br><span style="color:var(--acc)">Final</span></h1>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:6px;border-color:var(--acc)">
+    <div class="lbl" style="color:var(--acc)">Seu portfólio</div>
+    <div id="final-name" style="font-size:15px;font-weight:700"></div>
+    <div id="final-capital" style="font-family:var(--mo);font-size:32px;font-weight:500;color:var(--acc)"></div>
+    <div id="final-ret" style="font-family:var(--mo);font-size:14px"></div>
+  </div>
+  <div class="g4" id="final-stats"></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:9px">
+    <div class="lbl">Histórico de rodadas</div>
+    <table style="width:100%;font-size:12px;font-family:var(--mo);border-collapse:collapse" id="hist-table"></table>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:9px">
+    <div class="lbl">Histórico de preços</div>
+    <table style="width:100%;font-size:11px;font-family:var(--mo);border-collapse:collapse" id="price-table">
+      <thead><tr>
+        <th style="text-align:left;color:var(--mut);padding:4px 0;font-weight:500">Rnd</th>
+        <th style="text-align:right;color:var(--mut);padding:4px 0;font-weight:500">ALFA3 ini</th>
+        <th style="text-align:right;color:var(--mut);padding:4px 0;font-weight:500">ALFA3 fim</th>
+        <th style="text-align:right;color:var(--mut);padding:4px 0;font-weight:500">BETA3 ini</th>
+        <th style="text-align:right;color:var(--mut);padding:4px 0;font-weight:500">BETA3 fim</th>
+      </tr></thead>
+      <tbody id="price-body"></tbody>
+    </table>
+  </div>
+  <div class="card" style="border-color:#f1c33544;display:flex;flex-direction:column;gap:7px">
+    <div class="lbl" style="color:var(--acc2)">Custo da assimetria informacional</div>
+    <div id="asym-text" style="font-size:13px;line-height:1.7;color:var(--mut)"></div>
+  </div>
+  <div class="card" style="background:var(--surf2);display:flex;flex-direction:column;gap:7px">
+    <div class="lbl">Mostre para a turma</div>
+    <p style="font-size:13px;color:var(--mut);line-height:1.6">Vire a tela ou anuncie seu portfólio final em voz alta. Quem acumulou mais vence!</p>
+    <div id="share-box" style="background:var(--bg);border:1px solid var(--bdr2);border-radius:6px;padding:12px;font-family:var(--mo);font-size:13px;color:var(--acc);line-height:1.8"></div>
+  </div>
+  <button class="btn btn-g" onclick="restart()">Jogar novamente</button>
+</div>
+</div>
+
+<script>
+// Each round has metrics for alfa and beta, banner only in the relevant card, balanced diffs
+const ROUNDS=[
+  // R1: hidden_bad — Alfa tem upside ligeiramente maior mas não absurdo; Beta ganha
+  {id:1,type:'hidden_bad',
+   a:{preco:28.40,intr:31.80,diff:3.40,lit:'Nenhum',dy:'4.2%',rating:'AAA',ebitda:'R$ 380M',extra:''},
+   b:{preco:26.10,intr:28.90,diff:2.80,lit:'1 trabalhista (R$ 8M)',dy:'3.8%',rating:'AA+',ebitda:'R$ 290M',extra:'Provisão de R$ 8M já registrada no balanço.'},
+   banner:null,
+   aRet:-0.34,bRet:0.11,aFim:18.74,bFim:28.99,
+   titleResult:'Sentença arbitral: derrota total',
+   narrative:'A câmara arbitral condena a Alfa S.A. a pagar R$ 420M a ex-sócio por violação de acordo de acionistas. Com a execução judicial da sentença, o sigilo do procedimento arbitral é rompido involuntariamente — e o mercado só toma conhecimento do litígio neste momento. ALFA3 despenca 34% em dois pregões. Você não tinha como saber. A Beta, sem qualquer litígio relevante oculto, registrou valorização estável de 11% no período.',
+   obs:'ALFA3 sofreu queda de 34% após revelação de condenação arbitral de R$ 420M — um passivo que existia há meses mas permanecia oculto ao mercado. BETA3 valorizou 11%, confirmando desempenho esperado: sem surpresas, sem passivos ocultos. A diferença de resultado entre as duas ações nesta rodada é inteiramente explicada pela assimetria informacional.'
+  },
+  // R2: disclosed_ok — Alfa tem litígio divulgado, encerra bem; Beta também sobe
+  {id:2,type:'disclosed_ok',
+   a:{preco:22.60,intr:24.80,diff:2.20,lit:'1 disputa societária (risco: remoto)',dy:'3.1%',rating:'AA',ebitda:'R$ 210M',extra:'Arbitragem societária divulgada no ITR: ex-sócio contesta cláusula de não-concorrência. Risco remoto, sem provisão.'},
+   b:{preco:24.30,intr:27.10,diff:2.80,lit:'Nenhum',dy:'4.5%',rating:'AAA',ebitda:'R$ 320M',extra:''},
+   banner:{on:'alfa',type:'info',text:'INFO — Alfa S.A. divulgou no último ITR uma arbitragem societária. Ex-sócio contesta cláusula de não-concorrência. Risco classificado como remoto pelos advogados externos. Sem provisão constituída.'},
+   aRet:0.09,bRet:0.11,aFim:24.63,bFim:26.97,
+   titleResult:'Arbitragem encerrada — improcedente',
+   narrative:'O árbitro julga improcedente o pedido do ex-sócio. A Alfa não paga nada. Como o mercado já havia precificado o risco baixo com base na divulgação, a resolução favorável impulsionou +9% em ALFA3. A Beta também subiu 11%, reforçando o desempenho esperado de uma empresa sem contingências.',
+   obs:'ALFA3 subiu 9% após encerramento favorável da arbitragem — a divulgação prévia permitiu ao mercado precificar o risco corretamente, e a resolução não gerou surpresa negativa. BETA3 valorizou 11%, em linha com seus fundamentos. Nesta rodada, quem leu o fato relevante tinha informação suficiente para decidir com segurança.'
+  },
+  // R3: hidden_bad2 — diffs bem equilibradas, leve vantagem alfa que decepciona
+  {id:3,type:'hidden_bad2',
+   a:{preco:38.50,intr:41.20,diff:2.70,lit:'Nenhum',dy:'3.9%',rating:'AA',ebitda:'R$ 430M',extra:''},
+   b:{preco:35.80,intr:38.30,diff:2.50,lit:'Nenhum',dy:'4.1%',rating:'AA+',ebitda:'R$ 395M',extra:''},
+   banner:null,
+   aRet:-0.18,bRet:0.11,aFim:31.57,bFim:39.74,
+   titleResult:'Tutela de urgência: bloqueio arbitral de R$ 180M',
+   narrative:'Durante o trâmite de um litígio societário que corria sob sigilo, o árbitro concede tutela de urgência bloqueando R$ 180M em recebíveis da Alfa como garantia da demanda. O bloqueio, ao ser registrado em cartório para produzir efeitos, torna-se detectável por analistas de crédito. As agências de rating rebaixam a dívida corporativa da Alfa ao identificar a restrição patrimonial — antes de qualquer comunicado oficial da companhia. ALFA3 recua 18%. A Beta, alheia ao evento, valorizou 11% no mesmo período.',
+   obs:'ALFA3 caiu 18% em razão do rebaixamento de rating motivado pelo bloqueio de R$ 180M em recebíveis — uma consequência direta de um litígio que corria em sigilo. BETA3 registrou alta de 11%, confirmando seus fundamentos. O resultado desta rodada ilustra como restrições patrimoniais originadas em arbitragens sigilosas podem impactar o mercado mesmo antes de qualquer comunicação oficial.'
+  },
+  // R4: disclosed_bad — Alfa com litígio divulgado que piora; Beta ganha
+  {id:4,type:'disclosed_bad',
+   a:{preco:38.90,intr:43.50,diff:4.60,lit:'1 disputa societária (R$ 350M — risco: possível)',dy:'2.8%',rating:'A+',ebitda:'R$ 510M',extra:'Arbitragem com pedido de R$ 350M. Provisão de R$ 40M. Risco classificado como "possível" (não provável).'},
+   b:{preco:27.30,intr:29.80,diff:2.50,lit:'1 trabalhista (R$ 12M)',dy:'4.3%',rating:'AA',ebitda:'R$ 280M',extra:'Provisão de R$ 12M registrada no balanço.'},
+   banner:{on:'alfa',type:'warn',text:'ALERTA — Alfa S.A. divulga arbitragem societária com pedido de R$ 350M. Provisão de R$ 40M constituída (11% do pedido). Risco classificado como "possível". Decisão arbitral esperada em 60 dias.'},
+   aRet:-0.28,bRet:0.11,aFim:28.01,bFim:30.30,
+   titleResult:'Condenação: R$ 310M além da provisão',
+   narrative:'O tribunal arbitral condena a Alfa a pagar R$ 350M. A provisão de R$ 40M cobre apenas 11% da obrigação — o complemento de R$ 310M impacta severamente o balanço do trimestre. A Alfa anuncia captação emergencial. ALFA3 recua 28%. A Beta, com seu litígio trabalhista devidamente provisionado e encerrado sem surpresas, registrou alta de 11%.',
+   obs:'ALFA3 caiu 28% após condenação arbitral que excedeu em R$ 310M a provisão constituída. A informação estava disponível — mas a classificação "possível" subestimou o risco real. BETA3 valorizou 11%: o litígio trabalhista divulgado e provisionado não gerou surpresa. Esta rodada mostra que divulgação incompleta ou mal calibrada pode ser tão prejudicial quanto ausência de informação.'
+  },
+  // R5: hidden_good — Alfa tem litígio oculto mas VENCE; Beta sobe menos
+  // Alfa tem upside menor aparente para não ser óbvio
+  {id:5,type:'hidden_good',
+   a:{preco:31.40,intr:33.80,diff:2.40,lit:'Nenhum',dy:'3.6%',rating:'AA',ebitda:'R$ 360M',extra:''},
+   b:{preco:29.70,intr:32.50,diff:2.80,lit:'Nenhum',dy:'4.0%',rating:'AA+',ebitda:'R$ 340M',extra:''},
+   banner:null,
+   aRet:0.22,bRet:0.11,aFim:38.31,bFim:32.97,
+   titleResult:'Arbitragem oculta encerrada — vitória total',
+   narrative:'A Alfa encerrou um litígio societário que corria há três anos em sigilo absoluto — e venceu, sem pagar nada. Quando a contraparte recorreu ao judiciário para executar eventuais perdas, a vitória da Alfa tornou-se pública. ALFA3 subiu 22%. Quem permaneceu investido foi beneficiado — mas não por informação: a decisão de ficar foi tomada sem conhecimento do litígio oculto. Quem vendeu durante o período de silêncio, ao menor sinal de instabilidade no setor, perdeu o ganho sem jamais saber o motivo real.',
+   obs:'ALFA3 valorizou 22% com a revelação de vitória em arbitragem previamente sigilosa. BETA3 subiu 11%, em linha com seus fundamentos. O ganho em ALFA3 não foi fruto de análise informada — foi resultado de sorte. Quem se desfez da posição antes da revelação perdeu o retorno sem jamais ter tido acesso à informação que o teria feito ficar. Este é o custo silencioso do sigilo: penaliza e beneficia aleatoriamente.'
+  },
+  // R6: disclosed_nothing — Alfa divulga voluntariamente, desfecho ok; Beta ganha ligeiramente mais
+  {id:6,type:'disclosed_nothing',
+   a:{preco:33.50,intr:35.80,diff:2.30,lit:'1 disputa societária (R$ 90M — risco: remoto)',dy:'3.3%',rating:'AA',ebitda:'R$ 290M',extra:'Alfa divulga voluntariamente arbitragem com pedido de R$ 90M. Risco remoto, sem provisão. Divulgação além do exigido pela CVM.'},
+   b:{preco:31.20,intr:34.60,diff:3.40,lit:'Nenhum',dy:'4.6%',rating:'AAA',ebitda:'R$ 410M',extra:''},
+   banner:{on:'alfa',type:'info',text:'INFO — Alfa S.A. divulga VOLUNTARIAMENTE arbitragem com pedido de R$ 90M. Risco: REMOTO. Divulgação vai além do exigido pela Resolução CVM 80/2022. A ação recuou 8% no dia do anúncio.'},
+   aRet:0.13,bRet:0.14,aFim:37.86,bFim:35.57,
+   titleResult:'Improcedente — transparência premiada no longo prazo',
+   narrative:'O árbitro julga improcedente o pedido. A Alfa não paga nada. A queda de 8% no dia do anúncio voluntário revelou-se pânico desproporcional do mercado diante de um risco remoto. A recuperação gradual, ao longo do período, resultou em +13% — acima da Beta, que registrou +14%. Quem leu o fato relevante e manteve a posição foi recompensado.',
+   obs:'ALFA3 subiu 13% após encerramento favorável de arbitragem que havia sido divulgada voluntariamente. A queda inicial de 8% foi reação exagerada do mercado — não reflexo do risco real. BETA3 valorizou 14%, ligeiramente acima. Esta rodada demonstra que a divulgação voluntária, embora gere ruído de curto prazo, tende a ser recompensada: o mercado tem a informação e pode precificar corretamente.'
+  },
+  // R7: hidden_bad3 — Beta tem upside maior aparente; Alfa decepciona com acordo sigiloso
+  {id:7,type:'hidden_bad3',
+   a:{preco:44.20,intr:47.10,diff:2.90,lit:'Nenhum',dy:'2.9%',rating:'AA',ebitda:'R$ 580M',extra:''},
+   b:{preco:41.80,intr:45.30,diff:3.50,lit:'1 trabalhista (R$ 5M)',dy:'4.2%',rating:'AA+',ebitda:'R$ 490M',extra:'Provisão de R$ 5M registrada no balanço.'},
+   banner:null,
+   aRet:-0.09,bRet:0.11,aFim:40.22,bFim:46.40,
+   titleResult:'Acordo sigiloso: R$ 95M registrado como despesa operacional',
+   narrative:'A Alfa firma acordo extrajudicial por R$ 95M com cláusula de confidencialidade total, encerrando um litígio societário que corria em sigilo. O valor é lançado no balanço como "despesas operacionais diversas", diluído em provisões genéricas. Analistas do sell-side detectam anomalia no EBITDA e acionam alertas. O mercado reage com queda de 9% em ALFA3 antes de qualquer esclarecimento oficial. A Beta registrou alta de 11%.',
+   obs:'ALFA3 caiu 9% após detecção de anomalia contábil gerada pelo lançamento sigiloso de acordo arbitral de R$ 95M como despesa operacional. BETA3 valorizou 11%, sem intercorrências. Mesmo com desfecho de resolução — o litígio foi encerrado — o sigilo do acordo gerou desconfiança no mercado. A opacidade prejudicou o investidor mesmo quando a empresa "resolveu o problema".'
+  },
+  // R8: disclosed_bad2 — Beta tem upside maior aparente; Alfa com risco provável declarado; Beta ganha
+  {id:8,type:'disclosed_bad2',
+   a:{preco:45.60,intr:50.10,diff:4.50,lit:'1 disputa societária (R$ 500M — risco: PROVÁVEL)',dy:'2.1%',rating:'A',ebitda:'R$ 620M',extra:'Alfa divulga arbitragem com pedido de R$ 500M classificado como PROVÁVEL. Provisão de R$ 280M constituída. Acordo em negociação.'},
+   b:{preco:42.10,intr:46.80,diff:4.70,lit:'Nenhum',dy:'4.4%',rating:'AA+',ebitda:'R$ 540M',extra:''},
+   banner:{on:'alfa',type:'warn',text:'FATO RELEVANTE — Alfa S.A.: arbitragem com pedido de R$ 500M. Risco classificado como PROVÁVEL. Provisão de R$ 280M (56% do pedido). Acordo em negociação — desfecho incerto.'},
+   aRet:-0.15,bRet:0.13,aFim:38.76,bFim:47.57,
+   titleResult:'Acordo parcial: R$ 380M — provisão insuficiente',
+   narrative:'A Alfa fecha acordo por R$ 380M. A provisão de R$ 280M cobre 74% da obrigação — o complemento de R$ 100M impacta o resultado do trimestre. ALFA3 recua 15%. A Beta, sem passivos ocultos ou declarados relevantes, registrou alta de 13%. A informação estava disponível desde o início desta rodada: quem investiu em Alfa fez uma escolha consciente e assumiu o risco declarado.',
+   obs:'ALFA3 caiu 15% após acordo arbitral que excedeu a provisão em R$ 100M. BETA3 valorizou 13%. Diferente das rodadas com litígios ocultos, aqui a informação era pública e o risco estava classificado como "provável". Investir em Alfa foi uma decisão racional possível — desde que o investidor tivesse precificado adequadamente o risco declarado. Esta rodada encerra a dinâmica com a pergunta central: a diferença de resultado entre as companhias teria sido evitável com mais transparência?'
+  }
+];
+
+let G={name:'',round:0,capital:100000,history:[]};
+function fmt(v){return 'R$\u00a0'+Math.round(v).toLocaleString('pt-BR')}
+function fmtP(v){return 'R$\u00a0'+v.toFixed(2)}
+function fmtPct(v){return(v>=0?'+':'')+(v*100).toFixed(1)+'%'}
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');window.scrollTo(0,0)}
+
+function metricRows(d){
+  return [
+    ['Preço mercado', fmtP(d.preco)],
+    ['Valor intrínseco', fmtP(d.intr)],
+    ['Diferença (R$/ação)', '<span class="pos">+R$ '+d.diff.toFixed(2)+'</span>'],
+    ['Litígios divulg.', d.lit],
+    ['Dividend yield', d.dy],
+    ['Rating', d.rating],
+    ['EBITDA', d.ebitda]
+  ].map(([k,v])=>`<div class="metric-row"><span class="metric-key">${k}</span><span class="metric-val" style="text-align:right;max-width:55%">${v}</span></div>`).join('');
+}
+
+function startGame(){
+  const n=document.getElementById('inp-name').value.trim();
+  if(!n){document.getElementById('intro-msg').textContent='Digite seu nome.';return}
+  G={name:n,round:0,capital:100000,history:[]};
+  loadRound();show('s-choice');
+}
+
+function loadRound(){
+  const r=ROUNDS[G.round];
+  document.getElementById('rnd-lbl').textContent='Rodada '+r.id+' / 8';
+  document.getElementById('rnd-prog').style.width=(r.id/8*100)+'%';
+  document.getElementById('port-val').textContent=fmt(G.capital);
+  document.getElementById('a-metrics').innerHTML=metricRows(r.a);
+  document.getElementById('a-extra').textContent=r.a.extra;
+  document.getElementById('b-metrics').innerHTML=metricRows(r.b);
+  document.getElementById('b-extra').textContent=r.b.extra;
+  document.getElementById('cc-a').className='cc';
+  document.getElementById('cc-b').className='cc';
+  const banner=document.getElementById('info-banner');
+  if(r.banner){
+    // Banner text goes only inside the relevant card's extra field — banner div hidden
+    banner.style.display='none';
+    // Inject banner into the correct card extra
+    if(r.banner.on==='alfa'){
+      document.getElementById('a-extra').innerHTML='<div style="background:'+(r.banner.type==='warn'?'#f14c3510':'#35a8f110')+';border:1px solid '+(r.banner.type==='warn'?'var(--red)':'var(--blu)')+';border-radius:5px;padding:8px;font-size:11px;line-height:1.5;color:'+(r.banner.type==='warn'?'var(--red)':'var(--blu)')+'">'+r.banner.text+'</div>'+(r.a.extra?'<div style="margin-top:7px;font-size:11px;line-height:1.5;color:var(--mut)">'+r.a.extra+'</div>':'');
+    } else {
+      document.getElementById('b-extra').innerHTML='<div style="background:'+(r.banner.type==='warn'?'#f14c3510':'#35a8f110')+';border:1px solid '+(r.banner.type==='warn'?'var(--red)':'var(--blu)')+';border-radius:5px;padding:8px;font-size:11px;line-height:1.5;color:'+(r.banner.type==='warn'?'var(--red)':'var(--blu)')+'">'+r.banner.text+'</div>'+(r.b.extra?'<div style="margin-top:7px;font-size:11px;line-height:1.5;color:var(--mut)">'+r.b.extra+'</div>':'');
+    }
+  } else {
+    banner.style.display='none';
+  }
+}
+
+function choose(which){
+  const r=ROUNDS[G.round];
+  document.getElementById('cc-a').className='cc'+(which==='alfa'?' sA':'');
+  document.getElementById('cc-b').className='cc'+(which==='beta'?' sB':'');
+  const ret=which==='alfa'?r.aRet:r.bRet;
+  const prev=G.capital;
+  const newCap=Math.round(prev*(1+ret));
+  const variation=newCap-prev;
+  G.history.push({round:r.id,choice:which,ret,cap:newCap,type:r.type,
+    aPreco:r.a.preco,aFim:r.aFim,bPreco:r.b.preco,bFim:r.bFim});
+  G.capital=newCap;
+  document.getElementById('res-lbl').textContent='Rodada '+r.id+' / 8 — Resultado';
+  document.getElementById('res-title').textContent=r.titleResult;
+  document.getElementById('res-narr').textContent=r.narrative;
+  document.getElementById('res-choice').textContent=which==='alfa'?'Alfa S.A. (ALFA3)':'Beta S.A. (BETA3)';
+  document.getElementById('res-choice').style.color=which==='alfa'?'var(--acc2)':'var(--blu)';
+  const finalPrice=which==='alfa'?r.aFim:r.bFim;
+  document.getElementById('res-ret').textContent=fmtPct(ret)+' → '+fmtP(finalPrice);
+  document.getElementById('res-ret').className=ret>=0?'pos':'neg';
+  document.getElementById('res-calc').innerHTML=[
+    ['Capital início',fmt(prev)],
+    [which==='alfa'?'Retorno ALFA3':'Retorno BETA3',fmtPct(ret)],
+    ['Variação',(variation>=0?'+':'')+fmt(variation)]
+  ].map(([k,v],i)=>`<tr style="${i===2?(variation>=0?'color:var(--grn)':'color:var(--red)'):''}"><td style="color:var(--mut);padding:4px 0">${k}</td><td style="text-align:right;padding:4px 0">${v}</td></tr>`).join('');
+  document.getElementById('res-port').textContent=fmt(newCap);
+  document.getElementById('res-obs').textContent=r.obs;
+  document.getElementById('btn-next').textContent=G.round===7?'Ver resultado final →':'Próxima rodada →';
+  show('s-result');
+}
+
+function nextRound(){
+  G.round++;
+  if(G.round>=8){showFinal();return}
+  loadRound();show('s-choice');
+}
+
+function showFinal(){
+  const initial=100000;
+  const final=G.capital;
+  const retTotal=(final-initial)/initial;
+  document.getElementById('final-name').textContent=G.name;
+  document.getElementById('final-capital').textContent=fmt(final);
+  document.getElementById('final-ret').textContent=fmtPct(retTotal)+' sobre o capital inicial';
+  document.getElementById('final-ret').className=retTotal>=0?'pos':'neg';
+  const hiddenHits=G.history.filter(h=>['hidden_bad','hidden_bad2','hidden_bad3'].includes(h.type)&&h.choice==='alfa').length;
+  const disclosedRounds=G.history.filter(h=>['disclosed_ok','disclosed_bad','disclosed_nothing','disclosed_bad2'].includes(h.type)).length;
+  const wins=G.history.filter(h=>h.ret>0).length;
+  document.getElementById('final-stats').innerHTML=[
+    ['Rodadas ganhas',wins+'/8','var(--grn)'],
+    ['Retorno total',fmtPct(retTotal),retTotal>=0?'var(--grn)':'var(--red)'],
+    ['Surpresas ocultas',hiddenHits+'x','var(--red)'],
+    ['Rodadas c/ info',disclosedRounds,'var(--acc2)']
+  ].map(([l,v,c])=>`<div class="sb" style="display:flex;flex-direction:column;gap:4px"><div class="lbl">${l}</div><div style="font-family:var(--mo);font-size:15px;font-weight:500;color:${c}">${v}</div></div>`).join('');
+  document.getElementById('hist-table').innerHTML=
+    '<thead><tr>'+['Rodada','Escolha','Retorno','Portfólio','Tipo'].map(h=>`<th style="text-align:left;color:var(--mut);padding:4px 0;font-weight:500;font-size:10px">${h}</th>`).join('')+'</tr></thead><tbody>'+
+    G.history.map(h=>`<tr>
+      <td style="padding:4px 0;color:var(--mut)">${h.round}</td>
+      <td style="padding:4px 0;color:${h.choice==='alfa'?'var(--acc2)':'var(--blu)'}">${h.choice==='alfa'?'ALFA3':'BETA3'}</td>
+      <td style="padding:4px 0" class="${h.ret>=0?'pos':'neg'}">${fmtPct(h.ret)}</td>
+      <td style="padding:4px 0">${fmt(h.cap)}</td>
+      <td style="padding:4px 0;color:var(--mut);font-size:10px">${h.type.includes('hidden')?'oculto':'divulgado'}</td>
+    </tr>`).join('')+'</tbody>';
+  document.getElementById('price-body').innerHTML=G.history.map(h=>`<tr>
+    <td style="padding:3px 0;color:var(--mut)">${h.round}</td>
+    <td style="padding:3px 0;text-align:right">${fmtP(h.aPreco)}</td>
+    <td style="padding:3px 0;text-align:right;color:${h.aFim>=h.aPreco?'var(--grn)':'var(--red)'}">${fmtP(h.aFim)}</td>
+    <td style="padding:3px 0;text-align:right">${fmtP(h.bPreco)}</td>
+    <td style="padding:3px 0;text-align:right;color:${h.bFim>=h.bPreco?'var(--grn)':'var(--red)'}">${fmtP(h.bFim)}</td>
+  </tr>`).join('');
+  let alwaysAlfa=100000,alwaysBeta=100000;
+  ROUNDS.forEach(r=>{alwaysAlfa=Math.round(alwaysAlfa*(1+r.aRet));alwaysBeta=Math.round(alwaysBeta*(1+r.bRet))});
+  const diff=alwaysBeta-alwaysAlfa;
+  document.getElementById('asym-text').textContent=
+    'Hipótese: quem alocou 100% em Alfa por todas as 8 rodadas terminaria com '+fmt(alwaysAlfa)+
+    '. Quem sempre escolheu a Beta terminaria com '+fmt(alwaysBeta)+'. Diferença de '+fmt(Math.abs(diff))+
+    (diff>0?' — esse é o custo mensurável de ter confiado no upside aparente sem ter acesso aos passivos ocultos. A assimetria informacional não aparece em nenhum prospecto — mas aparece no portfólio.':' — nesta configuração de rodadas, os upside da Alfa compensaram os passivos. Mas o risco existiu em cada rodada sem que o investidor pudesse avaliá-lo.');
+  document.getElementById('share-box').innerHTML=
+    G.name+' &bull; '+fmt(final)+' &bull; '+fmtPct(retTotal)+
+    (retTotal>0.15?' 🏆':retTotal>0?' ✓':' 📉');
+  show('s-final');
+}
+
+function restart(){
+  document.getElementById('inp-name').value='';
+  G={name:'',round:0,capital:100000,history:[]};
+  show('s-intro');
+}
+</script>
+</body>
+</html>
